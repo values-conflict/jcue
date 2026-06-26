@@ -1,0 +1,224 @@
+# type: top
+include "jcue"; validate({"$cue": "top"})
+{"anything": [1, true, null]}
+{"anything": [1, true, null]}
+
+# type: bottom
+include "jcue"; try validate({"$cue": "bottom"}) catch .
+null
+"bottom: always fails"
+
+# type: null -- pass
+include "jcue"; validate({"$cue": "null"})
+null
+null
+
+# type: null -- fail
+include "jcue"; try validate({"$cue": "null"}) catch .
+"foo"
+"expected null, got string"
+
+# type: bool -- true
+include "jcue"; validate({"$cue": "bool"})
+true
+true
+
+# type: bool -- false
+include "jcue"; validate({"$cue": "bool"})
+false
+false
+
+# type: bool -- fail
+include "jcue"; try validate({"$cue": "bool"}) catch .
+1
+"expected bool, got number"
+
+# type: string -- pass
+include "jcue"; validate({"$cue": "string"})
+"hello"
+"hello"
+
+# type: string -- fail
+include "jcue"; try validate({"$cue": "string"}) catch .
+42
+"expected string, got number"
+
+# type: bytes -- pass (string in JSON)
+include "jcue"; validate({"$cue": "bytes"})
+"aGVsbG8="
+"aGVsbG8="
+
+# type: bytes -- fail
+include "jcue"; try validate({"$cue": "bytes"}) catch .
+42
+"expected bytes (string), got number"
+
+# type: number -- pass (int)
+include "jcue"; validate({"$cue": "number"})
+42
+42
+
+# type: number -- pass (float)
+include "jcue"; validate({"$cue": "number"})
+3.14
+3.14
+
+# type: number -- fail
+include "jcue"; try validate({"$cue": "number"}) catch .
+"nope"
+"expected number, got string"
+
+# type: float -- pass
+include "jcue"; validate({"$cue": "float"})
+3.14
+3.14
+
+# type: float -- fail
+include "jcue"; try validate({"$cue": "float"}) catch .
+"nope"
+"expected float, got string"
+
+# type: int -- pass
+include "jcue"; validate({"$cue": "int"})
+42
+42
+
+# type: int -- fail (float)
+include "jcue"; try validate({"$cue": "int"}) catch .
+3.14
+"expected int, got float"
+
+# type: int -- fail (string)
+include "jcue"; try validate({"$cue": "int"}) catch .
+"42"
+"expected int, got string"
+
+# exact scalar match -- string
+include "jcue"; validate("hello")
+"hello"
+"hello"
+
+# exact scalar match -- number
+include "jcue"; validate(42)
+42
+42
+
+# exact scalar match -- fail
+include "jcue"; try validate("hello") catch .
+"world"
+"expected \"hello\", got \"world\""
+
+# exact scalar match -- null
+include "jcue"; validate(null)
+null
+null
+
+# constraint: >= pass
+include "jcue"; validate({"$cue": ">=", "v": 0})
+5
+5
+
+# constraint: >= boundary
+include "jcue"; validate({"$cue": ">=", "v": 0})
+0
+0
+
+# constraint: >= fail
+include "jcue"; try validate({"$cue": ">=", "v": 0}) catch .
+-1
+"constraint (>= 0) failed: -1"
+
+# constraint: <= pass
+include "jcue"; validate({"$cue": "<=", "v": 10})
+10
+10
+
+# constraint: <= fail
+include "jcue"; try validate({"$cue": "<=", "v": 10}) catch .
+11
+"constraint (<= 10) failed: 11"
+
+# constraint: > pass
+include "jcue"; validate({"$cue": ">", "v": 0})
+1
+1
+
+# constraint: > fail
+include "jcue"; try validate({"$cue": ">", "v": 0}) catch .
+0
+"constraint (> 0) failed: 0"
+
+# constraint: < pass
+include "jcue"; validate({"$cue": "<", "v": 100})
+99
+99
+
+# constraint: < fail
+include "jcue"; try validate({"$cue": "<", "v": 100}) catch .
+100
+"constraint (< 100) failed: 100"
+
+# constraint: != pass
+include "jcue"; validate({"$cue": "!=", "v": 0})
+1
+1
+
+# constraint: != fail
+include "jcue"; try validate({"$cue": "!=", "v": 0}) catch .
+0
+"constraint (!= 0) failed: 0"
+
+# constraint: =~ pass
+include "jcue"; validate({"$cue": "=~", "v": "^[a-z]+$"})
+"hello"
+"hello"
+
+# constraint: =~ fail
+include "jcue"; try validate({"$cue": "=~", "v": "^a"}) catch "failed"
+"hello"
+"failed"
+
+# constraint: !~ pass
+include "jcue"; validate({"$cue": "!~", "v": "^[0-9]+$"})
+"abc"
+"abc"
+
+# constraint: !~ fail
+include "jcue"; try validate({"$cue": "!~", "v": "^[0-9]+$"}) catch "failed"
+"123"
+"failed"
+
+# conjunction: both pass
+include "jcue"; validate({"$cue": "&", "of": [{"$cue": "int"}, {"$cue": ">=", "v": 0}]})
+5
+5
+
+# conjunction: first fails
+include "jcue"; try validate({"$cue": "&", "of": [{"$cue": "int"}, {"$cue": ">=", "v": 0}]}) catch "failed"
+3.14
+"failed"
+
+# conjunction: second fails
+include "jcue"; try validate({"$cue": "&", "of": [{"$cue": "int"}, {"$cue": ">=", "v": 0}]}) catch .
+-1
+"constraint (>= 0) failed: -1"
+
+# conjunction: empty (always passes -- equivalent to top)
+include "jcue"; validate({"$cue": "&", "of": []})
+"anything"
+"anything"
+
+# disjunction: first matches
+include "jcue"; validate({"$cue": "|", "of": [{"$cue": "string"}, {"$cue": "null"}]})
+"hello"
+"hello"
+
+# disjunction: second matches
+include "jcue"; validate({"$cue": "|", "of": [{"$cue": "string"}, {"$cue": "null"}]})
+null
+null
+
+# disjunction: none match
+include "jcue"; try validate({"$cue": "|", "of": [{"$cue": "string"}, {"$cue": "null"}]}) catch .
+42
+"no disjunct matched: 42"

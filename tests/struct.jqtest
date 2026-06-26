@@ -1,0 +1,99 @@
+# open struct: exact match
+include "jcue"; validate({"name": {"$cue": "string"}, "age": {"$cue": "int"}})
+{"name": "Alice", "age": 30}
+{"name": "Alice", "age": 30}
+
+# open struct: extra fields allowed
+include "jcue"; validate({"name": {"$cue": "string"}})
+{"name": "Alice", "extra": true}
+{"name": "Alice", "extra": true}
+
+# open struct: missing required field
+include "jcue"; try validate({"name": {"$cue": "string"}}) catch .
+{}
+"required field 'name' is missing"
+
+# open struct: wrong field type
+include "jcue"; try validate({"name": {"$cue": "string"}}) catch .
+{"name": 42}
+"expected string, got number"
+
+# open struct: input not an object
+include "jcue"; try validate({"name": {"$cue": "string"}}) catch .
+"nope"
+"expected struct, got string"
+
+# open struct: empty schema accepts any object
+include "jcue"; validate({})
+{"anything": 1}
+{"anything": 1}
+
+# open struct: concrete field value (exact match)
+include "jcue"; validate({"status": "ok"})
+{"status": "ok"}
+{"status": "ok"}
+
+# open struct: concrete field value -- fail
+include "jcue"; try validate({"status": "ok"}) catch .
+{"status": "fail"}
+"expected \"ok\", got \"fail\""
+
+# optional field: absent (valid)
+include "jcue"; validate({"name": {"$cue": "string"}, "age?": {"$cue": "int"}})
+{"name": "Alice"}
+{"name": "Alice"}
+
+# optional field: present and valid
+include "jcue"; validate({"name": {"$cue": "string"}, "age?": {"$cue": "int"}})
+{"name": "Alice", "age": 30}
+{"name": "Alice", "age": 30}
+
+# optional field: present but wrong type
+include "jcue"; try validate({"name": {"$cue": "string"}, "age?": {"$cue": "int"}}) catch .
+{"name": "Alice", "age": "thirty"}
+"expected int, got string"
+
+# closed struct: valid
+include "jcue"; validate({"$cue": "close", "v": {"name": {"$cue": "string"}}})
+{"name": "Alice"}
+{"name": "Alice"}
+
+# closed struct: extra field rejected
+include "jcue"; try validate({"$cue": "close", "v": {"name": {"$cue": "string"}}}) catch .
+{"name": "Alice", "extra": true}
+"unexpected fields in closed struct: [\"extra\"]"
+
+# closed struct: multiple extra fields
+include "jcue"; try validate({"$cue": "close", "v": {"name": {"$cue": "string"}}}) catch .
+{"name": "Alice", "a": 1, "b": 2}
+"unexpected fields in closed struct: [\"a\",\"b\"]"
+
+# closed struct: missing required field
+include "jcue"; try validate({"$cue": "close", "v": {"name": {"$cue": "string"}}}) catch .
+{}
+"required field 'name' is missing"
+
+# closed struct: optional field absent
+include "jcue"; validate({"$cue": "close", "v": {"name": {"$cue": "string"}, "age?": {"$cue": "int"}}})
+{"name": "Alice"}
+{"name": "Alice"}
+
+# closed struct: optional field present
+include "jcue"; validate({"$cue": "close", "v": {"name": {"$cue": "string"}, "age?": {"$cue": "int"}}})
+{"name": "Alice", "age": 30}
+{"name": "Alice", "age": 30}
+
+# nested struct
+include "jcue"; validate({"user": {"name": {"$cue": "string"}, "age": {"$cue": "int"}}})
+{"user": {"name": "Alice", "age": 30}}
+{"user": {"name": "Alice", "age": 30}}
+
+# nested struct: inner field wrong type
+include "jcue"; try validate({"user": {"name": {"$cue": "string"}, "age": {"$cue": "int"}}}) catch .
+{"user": {"name": "Alice", "age": "thirty"}}
+"expected int, got string"
+
+# nested struct: inner required field missing
+include "jcue"; try validate({"user": {"name": {"$cue": "string"}, "age": {"$cue": "int"}}}) catch .
+{"user": {"name": "Alice"}}
+"required field 'age' is missing"

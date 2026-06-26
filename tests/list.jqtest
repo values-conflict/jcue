@@ -1,0 +1,79 @@
+# fixed list: pass
+include "jcue"; validate([{"$cue": "string"}, {"$cue": "int"}])
+["hello", 42]
+["hello", 42]
+
+# fixed list: wrong length (too short)
+include "jcue"; try validate([{"$cue": "string"}, {"$cue": "int"}]) catch .
+["hello"]
+"expected array of length 2, got 1"
+
+# fixed list: wrong length (too long)
+include "jcue"; try validate([{"$cue": "string"}, {"$cue": "int"}]) catch .
+["hello", 42, true]
+"expected array of length 2, got 3"
+
+# fixed list: wrong type at first element
+include "jcue"; try validate([{"$cue": "string"}, {"$cue": "int"}]) catch .
+[42, 42]
+"expected string, got number"
+
+# fixed list: wrong type at second element
+include "jcue"; try validate([{"$cue": "string"}, {"$cue": "int"}]) catch .
+["hello", "world"]
+"expected int, got string"
+
+# fixed list: not an array
+include "jcue"; try validate([{"$cue": "string"}]) catch .
+"nope"
+"expected array, got string"
+
+# fixed list: empty schema accepts empty array
+include "jcue"; validate([])
+[]
+[]
+
+# fixed list: empty schema rejects non-empty array
+include "jcue"; try validate([]) catch .
+[1]
+"expected array of length 0, got 1"
+
+# fixed list: exact value elements
+include "jcue"; validate(["a", "b", "c"])
+["a", "b", "c"]
+["a", "b", "c"]
+
+# variable list: multiple elements
+include "jcue"; validate({"$cue": "list", "elem": {"$cue": "string"}})
+["a", "b", "c"]
+["a", "b", "c"]
+
+# variable list: single element
+include "jcue"; validate({"$cue": "list", "elem": {"$cue": "int"}})
+[42]
+[42]
+
+# variable list: empty
+include "jcue"; validate({"$cue": "list", "elem": {"$cue": "int"}})
+[]
+[]
+
+# variable list: invalid element
+include "jcue"; try validate({"$cue": "list", "elem": {"$cue": "string"}}) catch .
+["a", 1, "c"]
+"expected string, got number"
+
+# variable list: not an array
+include "jcue"; try validate({"$cue": "list", "elem": {"$cue": "string"}}) catch .
+"nope"
+"expected list, got string"
+
+# variable list: nested structs
+include "jcue"; validate({"$cue": "list", "elem": {"name": {"$cue": "string"}}})
+[{"name": "Alice"}, {"name": "Bob"}]
+[{"name": "Alice"}, {"name": "Bob"}]
+
+# variable list: invalid nested struct
+include "jcue"; try validate({"$cue": "list", "elem": {"name": {"$cue": "string"}}}) catch .
+[{"name": "Alice"}, {"name": 99}]
+"expected string, got number"
