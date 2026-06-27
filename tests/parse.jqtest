@@ -1,0 +1,203 @@
+# type keywords
+include "jcue"; from_cue("string")
+null
+{"$cue":"string"}
+
+include "jcue"; from_cue("int")
+null
+{"$cue":"int"}
+
+include "jcue"; from_cue("float")
+null
+{"$cue":"float"}
+
+include "jcue"; from_cue("bool")
+null
+{"$cue":"bool"}
+
+include "jcue"; from_cue("bytes")
+null
+{"$cue":"bytes"}
+
+include "jcue"; from_cue("number")
+null
+{"$cue":"number"}
+
+# top and bottom
+include "jcue"; from_cue("_")
+null
+{"$cue":"top"}
+
+include "jcue"; from_cue("_|_")
+null
+{"$cue":"bottom"}
+
+# literals
+include "jcue"; from_cue("null")
+null
+null
+
+include "jcue"; from_cue("true")
+null
+true
+
+include "jcue"; from_cue("false")
+null
+false
+
+include "jcue"; from_cue("\"hello\"")
+null
+"hello"
+
+include "jcue"; from_cue("42")
+null
+42
+
+include "jcue"; from_cue("3.14")
+null
+3.14
+
+# constraints
+include "jcue"; from_cue(">= 0")
+null
+{"$cue":">=","v":0}
+
+include "jcue"; from_cue("<= 100")
+null
+{"$cue":"<=","v":100}
+
+include "jcue"; from_cue("> 0")
+null
+{"$cue":">","v":0}
+
+include "jcue"; from_cue("< 100")
+null
+{"$cue":"<","v":100}
+
+include "jcue"; from_cue("!= 0")
+null
+{"$cue":"!=","v":0}
+
+include "jcue"; from_cue("=~ \"^[a-z]+$\"")
+null
+{"$cue":"=~","v":"^[a-z]+$"}
+
+include "jcue"; from_cue("!~ \"^[0-9]+$\"")
+null
+{"$cue":"!~","v":"^[0-9]+$"}
+
+# negative constraint value
+include "jcue"; from_cue(">= -5")
+null
+{"$cue":">=","v":-5}
+
+# conjunction
+include "jcue"; from_cue("int & >= 0")
+null
+{"$cue":"&","of":[{"$cue":"int"},{"$cue":">=","v":0}]}
+
+# three-way conjunction
+include "jcue"; from_cue("int & >= 0 & <= 100")
+null
+{"$cue":"&","of":[{"$cue":"int"},{"$cue":">=","v":0},{"$cue":"<=","v":100}]}
+
+# disjunction
+include "jcue"; from_cue("string | null")
+null
+{"$cue":"|","of":[{"$cue":"string"},null]}
+
+# default marker stripped (value still in disjunction)
+include "jcue"; from_cue("*\"default\" | string")
+null
+{"$cue":"|","of":["default",{"$cue":"string"}]}
+
+# parenthesized expression
+include "jcue"; from_cue("(int)")
+null
+{"$cue":"int"}
+
+# open struct
+include "jcue"; from_cue("{name: string}")
+null
+{"name":{"$cue":"string"}}
+
+# struct with optional field
+include "jcue"; from_cue("{name: string, age?: int}")
+null
+{"name":{"$cue":"string"},"age?":{"$cue":"int"}}
+
+# struct with required marker (! is cosmetic -- same as plain field)
+include "jcue"; from_cue("{name!: string}")
+null
+{"name":{"$cue":"string"}}
+
+# struct with newline-separated fields (no commas)
+include "jcue"; from_cue("{\nname: string\nage: int\n}")
+null
+{"name":{"$cue":"string"},"age":{"$cue":"int"}}
+
+# closed struct
+include "jcue"; from_cue("close({name: string})")
+null
+{"$cue":"close","v":{"name":{"$cue":"string"}}}
+
+# definition syntax
+include "jcue"; from_cue("#Schema: {name: string}")
+null
+{"name":{"$cue":"string"}}
+
+# empty list
+include "jcue"; from_cue("[]")
+null
+[]
+
+# fixed-length list
+include "jcue"; from_cue("[string, int]")
+null
+[{"$cue":"string"},{"$cue":"int"}]
+
+# variable-length list with element type
+include "jcue"; from_cue("[...string]")
+null
+{"$cue":"list","elem":{"$cue":"string"}}
+
+# variable-length list any type
+include "jcue"; from_cue("[...]")
+null
+{"$cue":"list","elem":{"$cue":"top"}}
+
+# line comments are stripped
+include "jcue"; from_cue("// a comment\nstring")
+null
+{"$cue":"string"}
+
+# integration: validate parses and validates in one step
+include "jcue"; "hello" | validate(from_cue("string"))
+null
+"hello"
+
+include "jcue"; 42 | validate(from_cue("int & >= 0"))
+null
+42
+
+include "jcue"; {"name": "Alice", "age": 30} | validate(from_cue("{name: string, age: int}"))
+null
+{"name":"Alice","age":30}
+
+include "jcue"; null | validate(from_cue("null"))
+null
+null
+
+include "jcue"; try (42 | validate(from_cue("string"))) catch .
+null
+"expected string, got number"
+
+# error: unexpected character
+include "jcue"; try from_cue("@@@") catch .
+null
+"jcue: unexpected character: @"
+
+# error: unknown identifier
+include "jcue"; try from_cue("unknownType") catch .
+null
+"jcue: unknown identifier: unknownType"
